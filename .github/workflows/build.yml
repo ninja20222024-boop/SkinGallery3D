@@ -23,12 +23,31 @@ jobs:
       - name: Extract project
         run: |
           unzip -q SkinGallery3D_Source.zip -d source
-          BUILD_FILE=$(find source -type f \( -name build.gradle -o -name build.gradle.kts \) -print -quit)
+          BUILD_FILE=$(find source -type f -name build.gradle -print -quit)
           if [ -z "$BUILD_FILE" ]; then
-            echo "Gradle project files not found in ZIP"
+            echo "build.gradle not found"
             exit 1
           fi
           echo "PROJECT_DIR=$(dirname "$BUILD_FILE")" >> "$GITHUB_ENV"
+
+      - name: Fix Gradle repositories
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          p = Path(os.environ["PROJECT_DIR"]) / "settings.gradle"
+          s = p.read_text()
+          s = s.replace(
+              "RepositoriesMode.PREFER_SETTINGS",
+              "RepositoriesMode.PREFER_PROJECT"
+          )
+          s = s.replace(
+              "RepositoriesMode.FAIL_ON_PROJECT_REPOS",
+              "RepositoriesMode.PREFER_PROJECT"
+          )
+          p.write_text(s)
+          PY
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
