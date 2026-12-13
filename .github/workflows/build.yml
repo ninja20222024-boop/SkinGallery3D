@@ -20,17 +20,28 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Extract project
+        run: |
+          unzip -q SkinGallery3D_Source.zip -d source
+          BUILD_FILE=$(find source -type f \( -name build.gradle -o -name build.gradle.kts \) -print -quit)
+          if [ -z "$BUILD_FILE" ]; then
+            echo "Gradle project files not found in ZIP"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$BUILD_FILE")" >> "$GITHUB_ENV"
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.2.1'
 
       - name: Build mod
-        run: gradle build
+        run: cd "$PROJECT_DIR" && gradle build
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
           name: SkinGallery3D-mod
-          path: build/libs/*.jar
+          path: source/**/build/libs/*.jar
+          if-no-files-found: error
           
